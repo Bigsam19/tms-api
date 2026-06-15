@@ -1,0 +1,12 @@
+@TmsApi_HostAddress = http://localhost:5086
+
+### Anonymous request - should get 401
+GET {{TmsApi_HostAddress}}/api/assessments/results
+Accept: application/json
+
+###
+
+### Authenticated request - should get 200 with JSON
+GET {{TmsApi_HostAddress}}/api/assessments/results
+Accept: application/json
+X-Training-User: Samuel
