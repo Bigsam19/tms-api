@@ -27,3 +27,9 @@ D:\TmsApi\obj\Debug\net10.0\TmsApi.pdb
 D:\TmsApi\obj\Debug\net10.0\TmsApi.genruntimeconfig.cache
 D:\TmsApi\obj\Debug\net10.0\ref\TmsApi.dll
 D:\TmsApi\obj\Debug\net10.0\TmsApi.sourcelink.json
+D:\TmsApi\bin\Debug\net10.0\Microsoft.AspNetCore.OpenApi.dll
+D:\TmsApi\bin\Debug\net10.0\Microsoft.OpenApi.dll
+D:\TmsApi\bin\Debug\net10.0\Scalar.AspNetCore.dll
+D:\TmsApi\obj\Debug\net10.0\TmsApi.csproj.AssemblyReference.cache
+D:\TmsApi\obj\Debug\net10.0\TmsApi.MvcApplicationPartsAssemblyInfo.cs
+D:\TmsApi\obj\Debug\net10.0\TmsApi.csproj.Up2Date
