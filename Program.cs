@@ -1,27 +1,51 @@
 var builder = WebApplication.CreateBuilder(args);
-// Step 1: Register services
+
+// Validate scopes at startup — catches captive dependency bugs immediately
+builder.Host.UseDefaultServiceProvider(options =>
+{
+    options.ValidateScopes = true;
+    options.ValidateOnBuild = true;
+});
+
+// Exercise 2: DI Lifetimes
+builder.Services.AddSingleton<EnrollmentWorker>();
+builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
+
+// Exercise 3: Options Pattern — validates at startup, not at first request
+builder.Services.AddOptions<PaymentOptions>()
+    .BindConfiguration("Payments")
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+// Authentication/Authorization from Session 1
 builder.Services.AddAuthentication("Training")
-    .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions,TrainingAuthHandler>("Training", null);
+    .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions,
+        TrainingAuthHandler>("Training", null);
 builder.Services.AddAuthorization();
+
 var app = builder.Build();
 
-// Logging middleware FIRST — wraps everything else
 app.UseMiddleware<RequestLoggingMiddleware>();
-
-// Then the rest in correct order
 app.UseExceptionHandler("/error");
 app.UseHttpsRedirection();
-
-// Step 2: Correct middleware order
 app.UseRouting();
-app.UseAuthentication();   // who are you? — BEFORE endpoint
-app.UseAuthorization();    // are you allowed? — BEFORE endpoint
-// Endpoint is LAST — only reached after security checks pass
+app.UseAuthentication();
+app.UseAuthorization();
+
+// Session 1 endpoint
 app.MapGet("/api/assessments/results", () => Results.Ok(new
 {
     courseCode = "CS-101",
     studentId = "S-001",
     letterGrade = "A"
 }))
-.RequireAuthorization(); // this endpoint requires login
+.RequireAuthorization();
+
+// Exercise 2: test the worker
+app.MapGet("/api/enrollments/worker-smoke", (EnrollmentWorker worker) =>
+{
+    worker.ProcessBatch();
+    return Results.Ok("batch processed");
+});
+
 app.Run();

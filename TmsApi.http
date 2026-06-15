@@ -10,3 +10,17 @@ Accept: application/json
 GET {{TmsApi_HostAddress}}/api/assessments/results
 Accept: application/json
 X-Training-User: Samuel
+
+### Worker smoke test
+GET {{TmsApi_HostAddress}}/api/enrollments/worker-smoke
+Accept: application/json
+
+### Enroll a student
+POST {{TmsApi_HostAddress}}/api/enrollments
+Content-Type: application/json
+X-Training-User: Samuel
+
+{
+  "studentId": "S-001",
+  "courseCode": "CS-101"
+}
