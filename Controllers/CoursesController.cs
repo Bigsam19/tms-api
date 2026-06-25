@@ -1,4 +1,5 @@
-using Microsoft.AspNetCore.Mvc;
+/*using Microsoft.AspNetCore.Mvc;
+using TmsApi.Entities;
 
 [ApiController]
 [Route("api/courses")]
@@ -35,4 +36,4 @@ public class CoursesController(ICourseService courseService) : ControllerBase
         var deleted = await courseService.DeleteAsync(id);
         return deleted ? NoContent() : NotFound();
     }
-}
+}*/

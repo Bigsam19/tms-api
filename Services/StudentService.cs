@@ -1,3 +1,5 @@
+/*using TmsApi.Entities;
+
 public interface IStudentService
 {
     Task<IReadOnlyList<Student>> GetAllAsync();
@@ -15,15 +17,7 @@ public class StudentService : IStudentService
     {
         _logger = logger;
         // Seed data — all students enrolled in a course
-        var seeds = new[]
-        {
-            new Student { Id = "S1", Name = "Abeba", Age = 22, GPA = 3.8m },
-            new Student { Id = "S2", Name = "Kidane", Age = 21, GPA = 2.4m },
-            new Student { Id = "S3", Name = "Dawit", Age = 20, GPA = 3.1m },
-            new Student { Id = "S4", Name = "Sara", Age = 23, GPA = 3.9m },
-            new Student { Id = "S5", Name = "Frehiwot", Age = 19, GPA = 2.0m },
-        };
-        foreach (var s in seeds) _store[s.Id] = s;
+        
     }
 
     public Task<IReadOnlyList<Student>> GetAllAsync()
@@ -42,7 +36,7 @@ public class StudentService : IStudentService
 
     public Task<Student> CreateAsync(Student student)
     {
-        _store[student.Id] = student;
+        _store[student.ID] = student;
         _logger.LogInformation("Created student {StudentId} {StudentName}", 
             student.Id, student.Name);
         return Task.FromResult(student);
@@ -57,4 +51,110 @@ public class StudentService : IStudentService
             _logger.LogWarning("Delete failed student {StudentId} not found", id);
         return Task.FromResult(removed);
     }
+}
+*/
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore; // Added for EF Core extension methods like ToListAsync
+using TmsApi.Data;
+using TmsApi.Data.Entities;
+using TmsApi.Entities;
+
+
+namespace TmsApi.Services;
+
+public interface IStudentService
+{
+    Task<IReadOnlyList<Student>> GetAllAsync();
+    Task<Student?> GetByIdAsync(string id);
+    Task<Student> CreateAsync(Student student);
+    Task<bool> DeleteAsync(string id);
+    
+    // Added signature to the interface contract for Exercise 3
+    Task<List<Student>> GetPagedStudentAsync(int pageNumber, int pageSize = 20, CancellationToken cancellationToken = default);
+}
+
+public class StudentService : IStudentService
+{
+    private readonly Dictionary<string, Student> _store = new();
+    private readonly ILogger<StudentService> _logger;
+    private readonly TmsDbContext _context; // 1. Added database context field
+
+    // 2. Combined constructor to accept both the DB Context and the Logger
+    public StudentService(TmsDbContext context, ILogger<StudentService> logger)
+    {
+        _context = context;
+        _logger = logger;
+        
+        // Seed data — all students enrolled in a course
+        var seeds = new[]
+        {
+            new Student { ID = 1, RegistrationNumber = "STU-001", Name = "Abeba", Age = 22, GPA = 3.8m },
+            new Student { ID = 2, RegistrationNumber = "STU-002", Name = "Kidane", Age = 21, GPA = 2.4m },
+            new Student { ID = 3, RegistrationNumber = "STU-003", Name = "Dawit", Age = 20, GPA = 3.1m },
+            new Student { ID = 4, RegistrationNumber = "STU-004", Name = "Sara", Age = 23, GPA = 3.9m },
+            new Student { ID = 5, RegistrationNumber = "STU-005", Name = "Frehiwot", Age = 19, GPA = 2.0m },
+        };
+        foreach (var s in seeds) _store[s.RegistrationNumber] = s;
+    }
+
+    public Task<IReadOnlyList<Student>> GetAllAsync()
+    {
+        IReadOnlyList<Student> all = _store.Values.ToList();
+        return Task.FromResult(all);
+    }
+
+    public Task<Student?> GetByIdAsync(string id)
+    {
+        _store.TryGetValue(id, out var student);
+        if (student is null)
+            _logger.LogWarning("Student {StudentId} not found", id);
+        return Task.FromResult(student);
+    }
+
+    public Task<Student> CreateAsync(Student student)
+    {
+        _store[student.RegistrationNumber] = student;
+        _logger.LogInformation("Created student {StudentId} {StudentName}",
+            student.ID, student.Name);
+        return Task.FromResult(student);
+    }
+
+    public Task<bool> DeleteAsync(string id)
+    {
+        var removed = _store.Remove(id);
+        if (removed)
+            _logger.LogInformation("Deleted student {StudentId}", id);
+        else
+            _logger.LogWarning("Delete failed student {StudentId} not found", id);
+        return Task.FromResult(removed);
+    }
+
+    // M5- session-2 pagination fixed implementation
+    public async Task<List<Student>> GetPagedStudentAsync(int pageNumber, int pageSize = 20, CancellationToken cancellationToken = default)
+    {
+        if (pageNumber < 1) pageNumber = 1;
+
+        // 3. Using '_context' fields and performing stable processing inside PostgreSQL directly
+        return await _context.Students
+            .OrderBy(s => s.Name)
+            .ThenBy(s => s.ID)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken); 
+    }
+    
+// TODO 2: Top 5 courses by enrollment GroupBy, order by count, Take(5)
+    public async Task<List<CourseSummary>> GetTopCoursesAsync()
+{
+    return await _context.Enrollments
+        .GroupBy(e => e.Course.Title)
+        .Select(g => new CourseSummary
+        {
+            CourseTitle = g.Key,
+            EnrollmentCount = g.Count()
+        })
+        .OrderByDescending(c => c.EnrollmentCount)
+        .Take(5)
+        .ToListAsync();
+}
 }
